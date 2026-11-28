@@ -555,6 +555,7 @@ textarea:focus { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 /* What it will be */
 .match { padding-top: 56px; }
+.match-why { margin: -8px 0 0; max-width: 320px; color: var(--text-2); font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
 .match-card { width: 100%; padding: 16px 18px; background: var(--surface); border: 1px solid var(--surface-line); border-radius: 18px; }
 .match-card p { margin: 6px 0 12px; color: var(--text-2); font-size: 14.5px; }
 .match-label { display: block; color: var(--text-3); font-size: 13px; }

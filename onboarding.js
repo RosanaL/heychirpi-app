@@ -48,6 +48,54 @@ const KIND_OF_GOAL = {
   "Hit it farther": "far", "Be more consistent": "steady", "Fix my slice": "steady", "Break 100": "record", "Break 90": "record", "Just enjoy the game": "happy",
 };
 
+// Why this bird. Said once, on the match screen, so the kind doesn't look drawn out of a hat: the
+// golfer's own goal first, then what Chirpi will be because of it. Keyed by the goal rather than
+// the kind, because two goals that make the same bird are not the same sentence.
+const WHYS = tr({
+  far: "你说想打得更远 —— 那我得是只敢冲的鸟。",
+  steady: "你说想打得更稳 —— 那我不急，陪你把一个动作磨到不用想。",
+  slice: "你想把右曲球改掉 —— 那我得耐心点，陪你一遍一遍磨。",
+  record: "你心里装着一个数字 —— 那我替你记着它。",
+  happy: "你说开心最要紧 —— 那我也不板着脸。",
+  quoted: (said) => `你说的我记下了：「${said}」—— 那我就在旁边陪着你。`,
+}, {
+  far: "You said you want to hit it farther — then I'd better be a bird that goes for it.",
+  steady: "You said you want to be more consistent — then I won't rush you. We'll groove one move until it needs no thinking.",
+  slice: "You want that slice gone — then I'll be patient, and we'll work it one swing at a time.",
+  record: "You've got a number in mind — then I'll keep count for you.",
+  happy: "You said having fun comes first — then I won't be stern either.",
+  quoted: (said) => `I wrote down what you said: “${said}” — so I'll be right beside you.`,
+});
+// The same goals as KIND_OF_GOAL, split one step finer: a slice and shaky contact both make a
+// steady bird but are not the same sentence. A suggestion added to one table and not the other
+// just falls through to the quoted line below, which is wrong but not broken.
+const WHY_OF_GOAL = {
+  打得更远: "far", 打得更稳定: "steady", 改掉右曲球: "slice", "第一次破 100": "record", "破 90": "record", 享受打球就好: "happy",
+  "Hit it farther": "far", "Be more consistent": "steady", "Fix my slice": "slice", "Break 100": "record", "Break 90": "record", "Just enjoy the game": "happy",
+};
+// A goal the golfer typed can be as long as the field allows, so the quote is cut to about what two
+// lines of the screen hold. Measured in half-widths, since a Chinese character takes the room of two
+// Latin ones and either language can be typed into the field.
+const QUOTE_WIDTH = 44;
+const isWide = (letter) => /[\u1100-\u115f\u2e80-\ua4cf\ua960-\ua97f\uac00-\ud7a3\uf900-\ufaff\ufe10-\ufe6f\uff00-\uff60\uffe0-\uffe6]/.test(letter);
+
+// Only a goal that is not one of the suggestions gets quoted back, and that is exactly the case
+// where the words are the golfer's own. The text goes in through el()'s `text`, never as markup.
+function whyLine(goal) {
+  const known = WHYS[WHY_OF_GOAL[goal]];
+  if (known) return known;
+  const said = (goal || "").trim().replace(/\s+/g, " ");
+  if (!said) return "";
+  let width = 0;
+  let kept = "";
+  for (const letter of said) {
+    width += isWide(letter) ? 2 : 1;
+    if (width > QUOTE_WIDTH) return WHYS.quoted(`${kept}…`);
+    kept += letter;
+  }
+  return WHYS.quoted(kept);
+}
+
 // The kind follows the goal until the bird hatches, then it is kept even if the goal changes.
 export function kindKeyFor(goal) {
   return KIND_OF_GOAL[goal] || "buddy";
@@ -389,10 +437,12 @@ export function createOnboarding({ el, icon, state, go, say, setProgress, savePr
 
     match() {
       const kind = birdKind(kindKeyFor(state.profile.goal));
+      const why = whyLine(state.profile.goal);
       return [
         roundBack("chat"),
         el("div", { class: "scene match" }, [
           el("h1", { class: "ask-title", text: tr("我知道我要变成什么了！", "I know what I'm going to be!") }),
+          why ? el("p", { class: "match-why", text: why }) : null,
           ball({}, "glow small"),
           el("div", { class: "match-card" }, [
             el("span", { class: "match-label", text: tr(`${nameOf()}，你的小鸟是`, `${nameOf()}, your bird is a`) }),
